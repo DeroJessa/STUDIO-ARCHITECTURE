@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sizer | Precise Architectural Sizing</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --bg: #ffffff;
+            --surface: #f8fafc;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        
+        .container { width: 100%; max-width: 1100px; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .btn-back { text-decoration: none; color: var(--text); font-weight: 700; padding: 10px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 50px; transition: 0.2s; cursor: pointer;}
+        .btn-back:hover { border-color: var(--primary); background: white; }
+
+        .layout { display: grid; grid-template-columns: 400px 1fr; gap: 32px; }
+        .card { background: white; border: 1px solid var(--border); border-radius: 24px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); position: sticky; top: 20px; }
+
+        .input-group { margin-bottom: 18px; }
+        label { display: block; font-size: 0.75rem; font-weight: 800; margin-bottom: 8px; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px; }
+        
+        input, select { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font-size: 1rem; transition: 0.2s; }
+        input:focus { border-color: var(--primary); outline: none; background: white; }
+        
+        /* Unit Toggle */
+        .unit-toggle { display: flex; background: var(--surface); padding: 4px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 18px; }
+        .unit-toggle label { flex: 1; margin: 0; cursor: pointer; text-align: center; }
+        .unit-toggle input { display: none; }
+        .unit-toggle span { display: block; padding: 8px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; transition: 0.2s; }
+        .unit-toggle input:checked + span { background: white; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+
+        /* Percentage Tracker */
+        .pct-tracker { background: #eff6ff; padding: 15px; border-radius: 14px; margin-bottom: 24px; border: 1px solid #dbeafe; }
+        .pct-bar-bg { height: 10px; background: #dbeafe; border-radius: 10px; margin-top: 10px; overflow: hidden; }
+        .pct-bar-fill { height: 100%; background: var(--primary); transition: 0.4s; }
+
+        .room-item { background: var(--surface); padding: 14px; border-radius: 14px; margin-bottom: 10px; border: 1px solid var(--border); }
+        .room-item.locked { background: #f1f5f9; opacity: 0.8; }
+        .room-inputs { display: flex; gap: 8px; align-items: center; }
+        .room-inputs input[type="text"] { flex: 2; font-size: 0.9rem; font-weight: 600; }
+        .room-inputs input[type="number"] { width: 70px; text-align: center; }
+
+        .icon-btn { background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 5px; border-radius: 8px; }
+        .lock-btn { color: #94a3b8; transition: 0.2s; }
+        .lock-btn.active { color: var(--primary); transform: scale(1.1); }
+
+        .btn-add { width: 100%; padding: 12px; background: white; border: 2px dashed var(--border); border-radius: 12px; color: var(--primary); font-weight: 700; cursor: pointer; margin-top: 10px; }
+        .btn-calc { width: 100%; padding: 18px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: 800; cursor: pointer; margin-top: 20px; box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3); }
+
+        #results { display: none; }
+        .bento { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+        .hero-result { grid-column: 1 / -1; background: var(--primary); color: white; padding: 40px; border-radius: 24px; position: relative; }
+        
+        .res-card { background: white; border: 1px solid var(--border); padding: 24px; border-radius: 24px; }
+        .res-card h4 { margin: 0; color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
+        .res-card .big { font-size: 1.8rem; font-weight: 800; display: block; margin: 8px 0; color: var(--text); }
+        .res-card .unit-label { font-size: 0.9rem; font-weight: 400; color: #94a3b8; margin-left: 4px; }
+
+        @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .card { position: static; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <nav class="nav">
+        <a href="index.html " class="btn-back">← Back </a >
+        <div style="font-weight: 800; font-size: 1.4rem; letter-spacing: -1px;">Sizer<span style="color:var(--primary)"> Tool</span></div>
+    </nav>
+
+    <div class="layout">
+        <aside class="card">
+            <div class="input-group">
+                <label>Project Title</label>
+                <input type="text" id="projTitle" value="Modern Residential Plan">
+            </div>
+
+            <div class="input-group">
+                <label>System of Units</label>
+                <div class="unit-toggle">
+                    <label><input type="radio" name="unit" value="m²" checked><span>Metric (m²)</span></label>
+                    <label><input type="radio" name="unit" value="ft²"><span>Imperial (ft²)</span></label>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Total Plot Area</label>
+                <input type="number" id="totalArea" value="1500">
+            </div>
+
+            <div class="pct-tracker">
+                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 800;">
+                    <span>UTILIZATION</span>
+                    <span id="pctText">0%</span>
+                </div>
+                <div class="pct-bar-bg"><div class="pct-bar-fill" id="pctBar" style="width: 0%"></div></div>
+            </div>
+
+            <label>Room Allocation (%)</label>
+            <div id="roomList"></div>
+            <button class="btn-add" id="addRoom">+ Add Custom Room</button>
+            <button class="btn-calc" id="calcBtn">Generate Proportions</button>
+        </aside>
+
+        <main id="results">
+            <div style="text-align: right; margin-bottom: 20px;">
+                <button class="btn-back" onclick="saveImage()" style="font-size: 0.8rem; border-color: var(--primary); color: var(--primary);">📸 Save Image</button>
+            </div>
+            <div id="capture" style="background: white; padding: 15px; border-radius: 24px;">
+                <div class="bento" id="grid"></div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    const list = document.getElementById('roomList');
+    
+    function updateTracker() {
+        const pcts = Array.from(document.querySelectorAll('.room-pct')).map(i => parseFloat(i.value) || 0);
+        const total = pcts.reduce((a, b) => a + b, 0).toFixed(1);
+        const bar = document.getElementById('pctBar');
+        bar.style.width = Math.min(total, 100) + '%';
+        document.getElementById('pctText').innerText = total + '%';
+        bar.style.background = total > 100 ? '#ef4444' : '#4f46e5';
+    }
+
+    function createRow(name, pct) {
+        const div = document.createElement('div');
+        div.className = 'room-item';
+        div.innerHTML = `
+            <div class="room-inputs">
+                <button class="icon-btn lock-btn" onclick="toggleLock(this)">🔓</button>
+                <input type="text" class="room-name" value="${name}">
+                <input type="number" class="room-pct" value="${pct}" oninput="updateTracker()">
+                <button class="icon-btn" style="color:#ef4444;" onclick="this.parentElement.parentElement.remove(); updateTracker();">✕</button>
+            </div>
+        `;
+        list.appendChild(div);
+        updateTracker();
+    }
+
+    function toggleLock(btn) {
+        const row = btn.closest('.room-item');
+        const input = row.querySelector('.room-pct');
+        const isLocked = btn.innerText === '🔒';
+        btn.innerText = isLocked ? '🔓' : '🔒';
+        btn.classList.toggle('active');
+        row.classList.toggle('locked');
+        input.disabled = !isLocked;
+    }
+
+    // Default Rooms
+    createRow('Living Area', 35);
+    createRow('Kitchen', 15);
+    createRow('Master Bedroom', 20);
+
+    document.getElementById('addRoom').onclick = () => createRow('New Room', 5);
+
+    document.getElementById('calcBtn').onclick = () => {
+        const totalArea = parseFloat(document.getElementById('totalArea').value);
+        const title = document.getElementById('projTitle').value;
+        const unit = document.querySelector('input[name="unit"]:checked').value;
+        const rooms = document.querySelectorAll('.room-item');
+        const grid = document.getElementById('grid');
+        let allocatedPct = 0;
+
+        if(!totalArea) return alert("Please enter total area.");
+
+        grid.innerHTML = `<div class="hero-result">
+            <h3 style="margin:0; opacity:0.8; font-size:0.8rem; text-transform:uppercase;">${title}</h3>
+            <div style="font-size: 2.8rem; font-weight: 800; margin-top:5px;">${totalArea.toLocaleString()} <span style="font-size:1.2rem; font-weight:400;">${unit} Total</span></div>
+        </div>`;
+
+        rooms.forEach((r) => {
+            const name = r.querySelector('.room-name').value || "Room";
+            const pct = parseFloat(r.querySelector('.room-pct').value) || 0;
+            const area = (pct / 100) * totalArea;
+            allocatedPct += pct;
+
+            const card = document.createElement('div');
+            card.className = 'res-card';
+            card.innerHTML = `
+                <h4>${name}</h4>
+                <span class="big">${area.toLocaleString(undefined, {minimumFractionDigits: 1})}<span class="unit-label">${unit}</span></span>
+                <div style="font-size:0.75rem; font-weight:700; color:#94a3b8; border-top: 1px solid #f1f5f9; padding-top:10px; margin-top:5px;">${pct}% Allocation</div>
+            `;
+            grid.appendChild(card);
+        });
+
+        if(allocatedPct < 100) {
+            const remaining = (100 - allocatedPct).toFixed(1);
+            const remArea = (remaining / 100) * totalArea;
+            const card = document.createElement('div');
+            card.className = 'res-card';
+            card.style.background = '#f8fafc';
+            card.style.borderStyle = 'dashed';
+            card.innerHTML = `
+                <h4 style="color:#94a3b8">Unassigned Space</h4>
+                <span class="big" style="color:#64748b">${remArea.toLocaleString(undefined, {minimumFractionDigits: 1})}<span class="unit-label">${unit}</span></span>
+                <div style="font-size:0.75rem; font-weight:700; color:#cbd5e1">${remaining}% Remaining</div>
+            `;
+            grid.appendChild(card);
+        }
+
+        document.getElementById('results').style.display = 'block';
+        document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+    };
+
+    function saveImage() {
+        html2canvas(document.getElementById('capture'), { scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `${document.getElementById('projTitle').value}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    }
+</script>
+</body>
+</html>
